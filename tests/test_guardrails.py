@@ -196,6 +196,13 @@ def test_tool_call_json_and_foreign_script_are_never_spoken():
     assert not result.allowed and result.text == "" and result.reason == "malformed_output"
 
 
+def test_tool_names_are_never_spoken():
+    from app.pipeline.llm import TOOL_SCHEMAS
+    for tool in TOOL_SCHEMAS:
+        result = check_reply(f"I will now call {tool['name']} with that date.", verified=True, loan=None)
+        assert not result.allowed and result.text == "", tool["name"]
+
+
 def test_read_back_of_the_callers_own_dob_is_not_a_disclosure(loan):
     # Seen live: before verification the disclosure check blocked Priya reading back the DOB
     # the caller had just given ("June" might be a due-date month).

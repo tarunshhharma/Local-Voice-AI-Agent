@@ -5,6 +5,7 @@ import re
 from datetime import date
 
 from dotenv import load_dotenv
+from openai.types.responses import ResponseFunctionToolCall
 from sqlalchemy.orm import Session
 
 from app.agent import guardrails, tools
@@ -130,6 +131,19 @@ def run_tool(session: Session, call_id: int, name: str, arguments: str) -> dict:
     return result
 
 
+def _tool_call_from_text(text: str, call_id: str) -> ResponseFunctionToolCall | None:
+    """The small model sometimes writes {"name": ..., "arguments": {...}} as its reply instead of
+    making a real tool call. Return that as a tool call, or None if it is anything else."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or data.get("name") not in TOOL_FUNCTIONS or not isinstance(data.get("arguments"), dict):
+        return None
+    return ResponseFunctionToolCall(
+        type="function_call", call_id=call_id, name=data["name"], arguments=json.dumps(data["arguments"]))
+
+
 def _last_caller_text(messages: list) -> str:
     said = [m["content"] for m in messages if isinstance(m, dict) and m.get("role") == "user"]
     return said[-1] if said else ""
@@ -214,6 +228,7 @@ def run_turn(client, session: Session, call_id: int, messages: list, on_text=pri
         stream = client.responses.create(**request)
         output = []
         buffer = ""
+        text_call = None  # a tool call the local model wrote as plain text
         spoken_item = None  # output_index of the one message item we speak in this response
         for event in stream:
             if event.type == "response.output_item.added" and event.item.type == "function_call":
@@ -234,15 +249,23 @@ def run_turn(client, session: Session, call_id: int, messages: list, on_text=pri
                 continue  # text of an extra message item
             elif event.type == "response.output_text.delta":
                 buffer += event.delta
+                if self_hosted and buffer.lstrip().startswith("{"):
+                    continue  # may be a tool call written as text: wait for all of it
                 while match := SENTENCE_END.search(buffer):  # speak each finished sentence
                     say(buffer[: match.end()])
                     buffer = buffer[match.end():]
             elif event.type == "response.output_text.done":
-                say(buffer)
+                if self_hosted and text_call is None:
+                    text_call = _tool_call_from_text(buffer, f"text_{len(messages)}")
+                if text_call is None:
+                    say(buffer)
                 buffer = ""
             elif event.type == "response.completed":
                 output = event.response.output
         say(buffer)  # whatever is left when the reply ends
+        if text_call and not any(item.type == "function_call" for item in output):
+            # From here on it is an ordinary tool call, so the state and identity checks below still apply.
+            output = [text_call]
 
         messages.extend(output)  # keep the model's own output in the history
         tool_calls = [item for item in output if item.type == "function_call"]

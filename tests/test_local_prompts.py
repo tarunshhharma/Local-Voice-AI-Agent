@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from types import SimpleNamespace as NS
 
 import pytest
 
@@ -100,3 +101,51 @@ def test_openai_model_still_fetches_the_loan_itself(session, monkeypatch):
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
     _, client, _ = _verified_turn(session, [tool_response("get_loan_summary", {}), text_response("ठीक है।")])
     assert client.calls == 3
+
+
+def _reply_as_text(text):
+    """A finished text reply, as the server streams it: in pieces, then a done event."""
+    middle = len(text) // 2
+    return [
+        NS(type="response.output_text.delta", delta=text[:middle]),
+        NS(type="response.output_text.delta", delta=text[middle:]),
+        NS(type="response.output_text.done"),
+        NS(type="response.completed", response=NS(output=[NS(type="message")])),
+    ]
+
+
+def _run_text_call(session, name, arguments, caller, then=()):
+    call = start_call(session, 1)
+    heard = []
+    client = FakeClient([_reply_as_text(json.dumps({"name": name, "arguments": arguments})), *then])
+    messages = [{"role": "user", "content": caller}]
+    run_turn(client, session, call.id, messages, on_text=heard.append)
+    return call, heard, messages
+
+
+def test_tool_call_written_as_text_is_run_not_spoken(session, monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    call, heard, _ = _run_text_call(session, "end_call", {"reason": "wrong_number"}, "Wrong number.",
+                                    then=[text_response("Sorry. Goodbye.")])
+    assert call.outcome == "wrong_number"
+    assert "".join(heard).strip() == "Sorry. Goodbye."
+
+
+def test_tool_call_written_as_text_gets_the_same_checks(session, monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+    # Not allowed before verification.
+    call, _, messages = _run_text_call(session, "record_promise_to_pay", {"date": "20-12-2026", "amount": 100},
+                                       "Hello", then=[text_response("नाम बताइए।")])
+    assert "tool_not_allowed" in messages[-2]["output"]
+    assert call.outcome is None
+    # Digits the caller never said.
+    call, _, messages = _run_text_call(session, "verify_identity", {"name": "Rahul Sharma", "dob_or_last4": "3210"},
+                                       "I am Rahul Sharma", then=[text_response("नाम बताइए।")])
+    assert "caller_has_not_said_these_details" in messages[-2]["output"]
+    assert not call.verified
+
+
+def test_openai_model_text_is_never_run_as_a_tool(session, monkeypatch):
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    call, heard, _ = _run_text_call(session, "end_call", {"reason": "wrong_number"}, "Wrong number.")
+    assert call.outcome is None and heard == []  # blocked by the output filter, as before

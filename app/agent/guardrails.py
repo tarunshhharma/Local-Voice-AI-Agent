@@ -147,7 +147,8 @@ def _discloses_loan(text: str, loan, echo: frozenset = frozenset()) -> bool:
 
 # Model output that isn't speech: tool-call JSON, markup, or a script the voice can't speak.
 # Seen live: Priya said '{"name":"Chaman Lal","dob_or_last4":""}', then two Gujarati letters and '**Tool invocation failed'.
-_NOT_SPEECH = re.compile(r'[{}\[\]<>|`\\]|\*\*|":|dob_or_last4|function_call|tool invocation', re.IGNORECASE)
+# The underscore catches tool names: the local model said "I will now call record_promise_to_pay".
+_NOT_SPEECH = re.compile(r'[{}\[\]<>|`\\_]|\*\*|":|dob_or_last4|function_call|tool invocation', re.IGNORECASE)
 _SPEAKABLE = re.compile("^[\x20-\x7E\u00A0\u0900-\u097F\u2010-\u2027\u20B9]*$")  # Roman, Devanagari, quotes, dashes, rupee
 
 
