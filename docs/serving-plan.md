@@ -8,11 +8,11 @@ Scope: 3 experiments plus cost, 1 model (Qwen2.5-3B-Instruct), llama.cpp on Wind
 - [x] Point the EMI agent at it and check that one full call works end to end
 - [x] Benchmark script for one caller: TTFT, ITL, P50/P99, tokens/s to CSV (`benchmarks/bench_quant.py`)
 - [ ] Add N concurrent requests to the benchmark
-- [ ] Write 20 EMI test prompts with expected answers (the accuracy check)
+- [x] Write 20 EMI test prompts with expected answers (`benchmarks/accuracy_cases.py`)
 
 ## Day 2: experiments and write-up
 - [x] Experiment 1, speed and VRAM: Q8_0 vs Q4_K_M vs Q3_K_M
-- [ ] Experiment 1, accuracy on the 20 test prompts
+- [x] Experiment 1, accuracy on the 20 test prompts
 - [ ] Experiment 2: prefix caching on vs off, with the EMI system prompt (TTFT)
 - [ ] Experiment 3: 1, 4, 8 parallel callers (system tokens/s vs per-user ITL and P99)
 - [ ] Cost: $ per 1M tokens vs OpenAI
