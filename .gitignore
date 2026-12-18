@@ -13,3 +13,4 @@ recordings/
 models/
 evals/results/
 .env.demo
+llama.cpp/
