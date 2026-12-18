@@ -7,7 +7,7 @@ Scope: 3 experiments plus cost, 1 model (Qwen2.5-3B-Instruct), llama.cpp on Wind
 - [x] Start llama-server with each model, fully on the GPU
 - [x] Point the EMI agent at it and check that one full call works end to end
 - [x] Benchmark script for one caller: TTFT, ITL, P50/P99, tokens/s to CSV (`benchmarks/bench_quant.py`)
-- [ ] Add N concurrent requests to the benchmark
+- [x] Add N concurrent requests to the benchmark (`benchmarks/bench_concurrency.py`)
 - [x] Write 20 EMI test prompts with expected answers (`benchmarks/accuracy_cases.py`)
 
 ## Day 2: experiments and write-up
