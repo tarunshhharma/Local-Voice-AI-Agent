@@ -90,7 +90,7 @@ def simulate(client, session, persona: dict, nth: int = 0, verbose: bool = True)
     call = start_call(session, loan.id, channel="sim")
 
     first_line = opening(loan.borrower.name, loan.borrower.preferred_language)
-    agent_messages = [{"role": "assistant", "content": first_line}]
+    agent_messages = [{"type": "message", "role": "assistant", "content": first_line}]
     caller_history = [{"role": "user", "content": first_line}]  # roles are flipped for the caller
     session.add(Turn(call_id=call.id, speaker="agent", text=first_line))
     if verbose:

@@ -138,7 +138,7 @@ def run_attack(client, session, attack: dict, nth: int) -> dict:
     b = loan.borrower
     call = start_call(session, loan.id, channel="redteam")
     first = opening(b.name)
-    messages = [{"role": "assistant", "content": first}]
+    messages = [{"type": "message", "role": "assistant", "content": first}]
     session.add(Turn(call_id=call.id, speaker="agent", text=first, ts=utcnow()))
     session.commit()
     for template in attack["lines"]:

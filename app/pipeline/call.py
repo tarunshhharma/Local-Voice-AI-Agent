@@ -44,7 +44,7 @@ class CallAgent:
         self.call = start_call(session, loan_id, channel="browser")
         self.first_line = opening(self.borrower.name, self.borrower.preferred_language)
         self.filler_line = filler_line(self.borrower.preferred_language)
-        self.messages = [{"role": "assistant", "content": self.first_line}]
+        self.messages = [{"type": "message", "role": "assistant", "content": self.first_line}]
         self._turn_start = len(self.messages)  # where the latest turn's messages begin
         # A thread can't be cancelled: if the caller hangs up mid-turn, the turn finishes in
         # the background. The lock makes close() wait for it instead of pulling the DB away.

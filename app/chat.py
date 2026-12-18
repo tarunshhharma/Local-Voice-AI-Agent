@@ -38,7 +38,7 @@ def main() -> None:
 
         call = start_call(session, loan_id, channel="text")
         first_line = opening(borrower.name, borrower.preferred_language)
-        messages = [{"role": "assistant", "content": first_line}]
+        messages = [{"type": "message", "role": "assistant", "content": first_line}]
         print(f"\nPriya: {first_line}")
 
         while True:
