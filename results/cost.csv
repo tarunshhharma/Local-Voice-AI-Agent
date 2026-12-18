@@ -1,0 +1,15 @@
+setup,usd_per_1m_output
+openai_uncached,1.3606
+openai_cached,0.6093
+local_1_callers_electricity_only,0.0339
+local_1_callers_busy_24h_per_day,0.1244
+local_1_callers_busy_8h_per_day,0.3056
+local_1_callers_busy_1h_per_day,2.2075
+local_4_callers_electricity_only,0.0135
+local_4_callers_busy_24h_per_day,0.0503
+local_4_callers_busy_8h_per_day,0.1238
+local_4_callers_busy_1h_per_day,0.8962
+local_8_callers_electricity_only,0.012
+local_8_callers_busy_24h_per_day,0.0392
+local_8_callers_busy_8h_per_day,0.0936
+local_8_callers_busy_1h_per_day,0.6654

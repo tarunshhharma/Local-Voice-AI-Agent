@@ -15,7 +15,7 @@ Scope: 3 experiments plus cost, 1 model (Qwen2.5-3B-Instruct), llama.cpp on Wind
 - [x] Experiment 1, accuracy on the 20 test prompts
 - [x] Experiment 2: prefix caching on vs off, with the EMI system prompt (TTFT)
 - [x] Experiment 3: 1, 4, 8 parallel callers (system tokens/s vs per-user ITL and P99)
-- [ ] Cost: $ per 1M tokens vs OpenAI
+- [x] Cost: $ per 1M tokens vs OpenAI (`benchmarks/cost.py`)
 - [ ] Charts and result tables from the CSVs
 - [ ] README: architecture diagram, results, why each result happened, cost comparison, next steps
 - [ ] 1-minute screen video of the agent running on the laptop
