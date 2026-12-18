@@ -50,7 +50,8 @@ def vram_used_mib() -> int:
     return int(out.stdout.split()[0])
 
 
-def timed_request(client: OpenAI, model: str, system: str, user: str, max_tokens: int) -> dict:
+def timed_request(client: OpenAI, model: str, system: str, user: str, max_tokens: int,
+                  cache_prompt: bool = False) -> dict:
     """Send one streaming request and time it from the caller's side."""
     start = time.perf_counter()
     first = last = None
@@ -62,8 +63,8 @@ def timed_request(client: OpenAI, model: str, system: str, user: str, max_tokens
         temperature=0,
         stream=True,
         stream_options={"include_usage": True},
-        # llama.cpp extras: reprocess the whole prompt, and always write max_tokens tokens
-        extra_body={"cache_prompt": False, "ignore_eos": True},
+        # llama.cpp extras: reuse a cached prompt start or not, and always write max_tokens tokens
+        extra_body={"cache_prompt": cache_prompt, "ignore_eos": True},
     )
     for chunk in stream:
         if chunk.usage:

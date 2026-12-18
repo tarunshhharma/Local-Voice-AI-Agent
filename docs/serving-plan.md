@@ -13,8 +13,8 @@ Scope: 3 experiments plus cost, 1 model (Qwen2.5-3B-Instruct), llama.cpp on Wind
 ## Day 2: experiments and write-up
 - [x] Experiment 1, speed and VRAM: Q8_0 vs Q4_K_M vs Q3_K_M
 - [x] Experiment 1, accuracy on the 20 test prompts
-- [ ] Experiment 2: prefix caching on vs off, with the EMI system prompt (TTFT)
-- [ ] Experiment 3: 1, 4, 8 parallel callers (system tokens/s vs per-user ITL and P99)
+- [x] Experiment 2: prefix caching on vs off, with the EMI system prompt (TTFT)
+- [x] Experiment 3: 1, 4, 8 parallel callers (system tokens/s vs per-user ITL and P99)
 - [ ] Cost: $ per 1M tokens vs OpenAI
 - [ ] Charts and result tables from the CSVs
 - [ ] README: architecture diagram, results, why each result happened, cost comparison, next steps
