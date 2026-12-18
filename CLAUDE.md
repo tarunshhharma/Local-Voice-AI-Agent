@@ -5,7 +5,7 @@ This folder is a copy of the finished EMI voice agent (original: `..\Voice AI Pr
 # Current project: EMI LLM Serving & Optimization
 
 ## Goal
-Self-host the LLM behind the EMI voice agent (Hindi/Hinglish) on my laptop and measure inference optimizations. This is an inference-engineering portfolio project.
+Self-host the LLM behind the EMI voice agent (Hindi/Hinglish) on my laptop and measure inference optimizations. This is an inference-engineering portfolio project. Follow the 2-day plan in `docs/serving-plan.md` and tick items off as I confirm them.
 
 ## Setup
 - Windows, NVIDIA RTX 4050 laptop GPU (6 GB VRAM; Windows itself uses some of it)
@@ -32,7 +32,7 @@ TTFT, ITL, tokens/s, P50/P99 latency, VRAM, accuracy on 20 EMI test calls. Measu
 ## Known gotchas
 - The agent uses the OpenAI **Responses API** with streaming and tool calls (`app/pipeline/llm.py`). Confirm the installed llama.cpp build supports that before connecting the agent.
 - `evals/eval_run.py` uses one `OpenAI()` client for the agent, the simulated caller and the judge. For accuracy runs, only the agent should use the local model; keep the caller and judge on OpenAI so scores stay comparable.
-- The existing eval is 10 personas x 4 runs (40 calls). The 20-call test set still has to be defined; keep it identical for every quantization.
+- The accuracy check is 20 EMI test prompts with expected answers (still to be written); keep it identical for every quantization. It is separate from the existing simulated-call eval (10 personas x 4 runs).
 
 ## How I work
 - I'm learning inference engineering. Before writing each file, explain in 3-4 lines what it does and why.
@@ -81,7 +81,7 @@ Voice AI interview prep. The user must be able to explain every design choice.
 
 ## Dependencies
 - Pin every version in `requirements.txt`. Ask before adding a new dependency and say why it's needed.
-- Create the venv with `py -V:Astral/CPython3.11.14 -m venv venv` so the Python version matches the plan (`py -3.11` doesn't find the installed 3.11 on this laptop). This folder has no venv yet.
+- Create the venv with `py -V:Astral/CPython3.11.14 -m venv venv` so the Python version matches the plan (`py -3.11` doesn't find the installed 3.11 on this laptop).
 - If `Activate.ps1` is blocked, use `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## Provider APIs
