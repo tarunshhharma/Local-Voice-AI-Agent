@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 
 from app.agent import guardrails, tools
+from app.agent.local_prompts import local_instructions
 from app.agent.prompts import language_instruction, state_instructions, system_prompt
 from app.agent.states import ALLOWED_TOOLS, State, get_state, next_state
 from app.db.models import Call, Loan, utcnow
@@ -17,6 +18,7 @@ log = logging.getLogger(__name__)
 
 MAX_TOOL_ROUNDS = 5  # stops a model that keeps calling tools forever
 NEEDS_CALLER_ANSWER = {"end_call", "verify_identity"}  # never in the same turn as our own question
+LOCAL_MAX_OUTPUT_TOKENS = 200  # room for two short Hindi sentences or a tool call; stops a runaway reply
 SENTENCE_END = re.compile(r"[.!?।]\s")  # needs the space after, so "3.5" is not split
 
 def _schema(tool_name: str, description: str, /, **properties) -> dict:
@@ -128,6 +130,19 @@ def run_tool(session: Session, call_id: int, name: str, arguments: str) -> dict:
     return result
 
 
+def _last_caller_text(messages: list) -> str:
+    said = [m["content"] for m in messages if isinstance(m, dict) and m.get("role") == "user"]
+    return said[-1] if said else ""
+
+
+def _fetch_loan_summary(session: Session, call_id: int, messages: list) -> None:
+    """Run get_loan_summary from code and record it in the history as if the model had called it."""
+    result = run_tool(session, call_id, "get_loan_summary", "{}")
+    tool_call_id = f"code_{len(messages)}"
+    messages.append({"type": "function_call", "call_id": tool_call_id, "name": "get_loan_summary", "arguments": "{}"})
+    messages.append({"type": "function_call_output", "call_id": tool_call_id, "output": json.dumps(result)})
+
+
 def _factor_from_caller(arguments: str, messages: list) -> bool:
     try:
         factor = json.loads(arguments)["dob_or_last4"]
@@ -144,6 +159,7 @@ def run_turn(client, session: Session, call_id: int, messages: list, on_text=pri
     on_tool_start(name): called once, when the model starts its first tool call before
     saying anything, so the voice path can fill the silence of the tool round trips."""
     model = os.getenv("LLM_MODEL") or os.getenv("OPENAI_MODEL") or "gpt-6-luna"
+    self_hosted = bool(os.getenv("LLM_BASE_URL"))  # a small local model needs a shorter prompt
     spoken = []
     tool_announced = False
     echo: frozenset = frozenset()  # read-back words the disclosure check lets through, this turn only
@@ -172,6 +188,12 @@ def run_turn(client, session: Session, call_id: int, messages: list, on_text=pri
         # Re-read the state every round: a tool call can move the call to the next state,
         # and the model should only see that state's instructions and tools.
         state = get_state(call)
+        if self_hosted and state == State.REMIND:
+            # The small model chatted here instead of fetching the loan. There is only one right
+            # action in this state, so code does it, which also saves a model round trip.
+            # (tool_choice="required" made llama-server ramble until the context was full.)
+            _fetch_loan_summary(session, call_id, messages)
+            state = get_state(call)
         request = {
             "model": model,
             "instructions": f"{system_prompt(date.today())}\n\n{language_instruction(loan.borrower.preferred_language)}"
@@ -180,6 +202,12 @@ def run_turn(client, session: Session, call_id: int, messages: list, on_text=pri
             "reasoning": {"effort": "none"},  # no hidden thinking time: lower time-to-first-token
             "stream": True,
         }
+        if self_hosted:
+            request["instructions"] = local_instructions(
+                state, loan.borrower.preferred_language, date.today(), loan.emi_amount, loan.late_fee, loan.due_date,
+                _last_caller_text(messages))
+            request["temperature"] = 0  # always the likeliest token: fewer invented words, repeatable calls
+            request["max_output_tokens"] = LOCAL_MAX_OUTPUT_TOKENS
         allowed = [t for t in TOOL_SCHEMAS if t["name"] in ALLOWED_TOOLS[state]]
         if allowed:
             request["tools"] = allowed

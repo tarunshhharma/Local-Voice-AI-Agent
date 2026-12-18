@@ -5,7 +5,7 @@ Scope: 3 experiments plus cost, 1 model (Qwen2.5-3B-Instruct), llama.cpp on Wind
 ## Day 1: get it running
 - [x] Download the llama.cpp CUDA build and 3 GGUF files (Q8_0, Q4_K_M, Q3_K_M)
 - [x] Start llama-server with each model, fully on the GPU
-- [ ] Point the EMI agent at it and check that one full call works end to end
+- [x] Point the EMI agent at it and check that one full call works end to end
 - [x] Benchmark script for one caller: TTFT, ITL, P50/P99, tokens/s to CSV (`benchmarks/bench_quant.py`)
 - [ ] Add N concurrent requests to the benchmark
 - [ ] Write 20 EMI test prompts with expected answers (the accuracy check)
