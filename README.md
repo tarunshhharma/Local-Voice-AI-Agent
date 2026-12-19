@@ -7,6 +7,7 @@ I replaced the OpenAI model behind my [EMI reminder voice agent](docs/voice-agen
 | Which quantization? | **Q4_K_M**: 59% faster than Q8_0, a third less VRAM, same 12/20 accuracy |
 | What does prefix caching save? | Time to first token drops from **254 ms to 42.5 ms** (about 6x) |
 | How far does batching go? | 4 callers: **2.5x** total throughput. 8 callers: 3.3x, at half the speed each |
+| Is vLLM faster on this GPU? | **Slightly, with several callers**: 6% more throughput at 4, 9% at 8, but a slower first token |
 | Is it cheaper than an API? | **About 5x cheaper if busy 8 hours a day**, but more expensive at 1 hour a day |
 | Is the model good enough? | **Not yet.** 12/20 is too low for real borrowers, and Hindi is the weak spot |
 
@@ -83,6 +84,29 @@ I tested that by pinning 4 callers to chosen slots:
 
 In this build, callers on slots that aren't next to each other don't share a batch. Matching the slot count to the number of callers fixed it: the next three runs gave 169, 171 and 173 tokens/s.
 
+## Experiment 4: vLLM on the same GPU
+
+![Total output for llama.cpp and vLLM at 1, 4 and 8 callers](docs/charts/engines.svg)
+
+vLLM 0.35.0 ran in WSL2 with the official AWQ 4-bit model and the same benchmark. Prefix caching was off on both engines, with 72 requests per row.
+
+| Callers | Engine | Total tokens/s | Tokens/s each | ITL P50 / P99 | TTFT P50 / P99 | Full reply P50 |
+|---|---|---|---|---|---|---|
+| 1 | llama.cpp | **69.5** | 80.3 | 12.4 / 14.0 ms | 258 / 305 ms | 1.83 s |
+| 1 | vLLM | 66.5 | 78.8 | 12.6 / 14.4 ms | 307 / 372 ms | 1.91 s |
+| 4 | llama.cpp | 171.1 | 57.7 | 17.4 / 21.0 ms | 766 / 1,058 ms | 2.97 s |
+| 4 | vLLM | **180.7** | 64.9 | 15.6 / 19.9 ms | 844 / 1,140 ms | 2.83 s |
+| 8 | llama.cpp | 231.1 | 39.0 | 26.9 / 31.1 ms | 938 / 2,038 ms | 4.41 s |
+| 8 | vLLM | **251.3** | 49.2 | 20.6 / 29.4 ms | 1,331 / 2,248 ms | 4.06 s |
+
+**Why they are close:** both run a 4-bit copy of the same model on the same GPU, so memory bandwidth limits both. vLLM's lead appears only when there are callers to batch.
+
+**Steadier batching:** 4 callers on vLLM's 8 slots gave 180.7, 180.8 and 180.7 tokens/s in three runs, without the slot problem described above.
+
+**What vLLM costs:** a later first token at every level, which a caller hears as silence, plus WSL2 and over a minute to start. For one caller on this laptop, llama.cpp is the better fit.
+
+**What this doesn't show:** the 4-bit formats differ (AWQ and Q4_K_M), and so does the operating system layer, so this compares two setups rather than the engines alone. I did not test accuracy on vLLM.
+
 ## Cost
 
 ![Cost per 1M output tokens for OpenAI and the laptop](docs/charts/cost.svg)
@@ -140,14 +164,28 @@ python -m benchmarks.bench_quant --baseline-mib 790   # your VRAM use before sta
 python -m benchmarks.accuracy
 python -m benchmarks.bench_prefix_cache
 python -m benchmarks.bench_concurrency                # for 8 callers, start the server with $env:SLOTS = 8
+python -m benchmarks.bench_concurrency --engine vllm  # needs the vLLM server below
 python -m benchmarks.cost
 python -m benchmarks.charts
 pytest
 ```
+
+### Optional: vLLM in WSL2
+
+Needs about 12 GB of disk. Run this as root in an Ubuntu 24.04 WSL2 distro:
+
+```bash
+apt install python3-venv python3-dev gcc
+python3 -m venv /opt/vllm
+/opt/vllm/bin/pip install vllm==0.35.0
+/opt/vllm/bin/hf download Qwen/Qwen2.5-3B-Instruct-AWQ --local-dir /opt/models/qwen2.5-3b-awq
+```
+
+Stop `llama-server` first, because both don't fit in 6 GB. Then run `.\scripts\serve-vllm.bat` from Windows and wait for "Application startup complete".
 
 ## Next steps
 
 - Measure prefix caching with several callers at once.
 - Try a larger model to separate the model's limits from the prompt's, mainly for Hindi.
 - Speculative decoding.
-- The same benchmarks on vLLM in WSL2.
+- Run the 20 accuracy cases on vLLM's AWQ model.

@@ -75,10 +75,11 @@ def timed_request(client: OpenAI, model: str, system: str, user: str, max_tokens
 
     # A Hindi character can span several tokens, so one chunk may hold more than one token.
     # Dividing by the server's token count is accurate; counting chunks would not be.
+    details = usage.prompt_tokens_details  # vLLM leaves this out unless asked for it
     itl = (last - first) / (usage.completion_tokens - 1)
     return {
         "prompt_tokens": usage.prompt_tokens,
-        "cached_tokens": usage.prompt_tokens_details.cached_tokens,
+        "cached_tokens": (details.cached_tokens or 0) if details else 0,
         "output_tokens": usage.completion_tokens,
         "ttft_ms": round((first - start) * 1000, 1),
         "itl_ms": round(itl * 1000, 2),

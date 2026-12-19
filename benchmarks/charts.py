@@ -98,6 +98,19 @@ def concurrency() -> str:
         ("Total output, tokens/s", rows(total)), ("Speed each caller sees, tokens/s", rows(each))])
 
 
+def engines() -> str:
+    total = {}
+    for row in load("concurrency-*.csv"):
+        if (row["callers"], row["slots"]) in {("1", "4"), ("4", "4"), ("8", "8")}:
+            total.setdefault(("llama.cpp", row["callers"]), []).append(float(row["system_tokens_per_s"]))
+    for row in load("vllm-concurrency-*.csv"):
+        total.setdefault(("vLLM", row["callers"]), []).append(float(row["system_tokens_per_s"]))
+    rows = [(f"{n} caller{'s' if n != '1' else ''}, {engine}", statistics.mean(total[engine, n]),
+             f"{statistics.mean(total[engine, n]):.0f}", engine == "vLLM")
+            for n in ("1", "4", "8") for engine in ("llama.cpp", "vLLM")]
+    return chart("vLLM pulls slightly ahead as callers are added", [("Total output, tokens/s", rows)])
+
+
 def cost() -> str:
     usd = {row["setup"]: float(row["usd_per_1m_output"]) for row in load("cost.csv")}
     setups = [("OpenAI, no caching", "openai_uncached"), ("OpenAI, cached prompt", "openai_cached"),
@@ -111,7 +124,7 @@ def cost() -> str:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (quantization, prefix_cache, concurrency, cost):
+    for draw in (quantization, prefix_cache, concurrency, engines, cost):
         path = OUT / f"{draw.__name__}.svg"
         path.write_text(draw(), encoding="utf-8")
         log.info("Saved %s", path)

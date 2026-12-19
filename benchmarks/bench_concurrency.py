@@ -6,7 +6,10 @@ Start the server with 8 slots (PowerShell), then run the benchmark in a second w
 
 Use a server with 4 slots for the 4-caller number. With 8 slots the callers can land on slots that
 are not next to each other, and llama.cpp then needs several GPU passes per token instead of one.
+
+For vLLM: start scripts/serve-vllm.bat, then add  --engine vllm
 """
+import argparse
 import csv
 import json
 import logging
@@ -23,6 +26,9 @@ from app.agent.prompts import language_instruction, state_instructions, system_p
 from app.agent.states import State
 from benchmarks.bench_quant import CALLER_LINES, GPU_LAYERS, RESULTS, SERVER, percentile, timed_request
 
+VLLM_SERVER = "http://127.0.0.1:8000"
+VLLM_SLOTS, VLLM_CONTEXT = 8, 4096  # must match scripts/serve-vllm.bat; vLLM does not report its slots
+
 LEVELS = (1, 4, 8)
 REQUESTS = 24  # per level; divides evenly by 4 and 8, so every caller stays busy to the end
 MAX_TOKENS = 128
@@ -38,14 +44,32 @@ def run_level(callers: int, requests: int, send) -> tuple[list[dict], float]:
     return results, time.perf_counter() - start
 
 
+def get_json(url: str) -> dict:
+    with urllib.request.urlopen(url, timeout=10) as response:
+        return json.load(response)
+
+
+def server_info(engine: str) -> dict:
+    """The server settings to record in every row."""
+    if engine == "vllm":
+        model = get_json(f"{VLLM_SERVER}/v1/models")["data"][0]
+        return {"url": VLLM_SERVER, "model_file": Path(model["root"]).name, "slots": VLLM_SLOTS,
+                "build": "vllm " + get_json(f"{VLLM_SERVER}/version")["version"], "ctx_per_slot": VLLM_CONTEXT}
+    props = get_json(f"{SERVER}/props")
+    return {"url": SERVER, "model_file": Path(props["model_path"]).name, "slots": props["total_slots"],
+            "build": props["build_info"], "ctx_per_slot": props["default_generation_settings"]["n_ctx"]}
+
+
 def main() -> None:
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     log.setLevel(logging.INFO)
-    with urllib.request.urlopen(f"{SERVER}/props", timeout=10) as response:
-        props = json.load(response)
-    levels = [n for n in LEVELS if n <= props["total_slots"]]  # more callers than slots would only queue
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--engine", choices=("llama.cpp", "vllm"), default="llama.cpp")
+    args = parser.parse_args()
+    info = server_info(args.engine)
+    levels = [n for n in LEVELS if n <= info["slots"]]  # more callers than slots would only queue
 
-    client = OpenAI(base_url=f"{SERVER}/v1", api_key="not-needed", max_retries=0)
+    client = OpenAI(base_url=f"{info['url']}/v1", api_key="not-needed", max_retries=0)
     model = client.models.list().data[0].id
     system = (f"{system_prompt(date.today())}\n\n{language_instruction('hinglish')}"
               f"\n\nCurrent step: {state_instructions(State.VERIFY)}")
@@ -55,7 +79,7 @@ def main() -> None:
 
     run = f"{datetime.now():%Y%m%d-%H%M%S}"
     rows = []
-    log.info("%s, %d slots, %d requests per level", model, props["total_slots"], REQUESTS)
+    log.info("%s, %d slots, %d requests per level", model, info["slots"], REQUESTS)
     log.info("callers  system tok/s  tok/s each  ITL P50/P99 ms   TTFT P50/P99 ms    reply P50/P99 ms")
     for callers in levels:
         run_level(callers, callers, send)  # warm-up, not recorded
@@ -63,8 +87,8 @@ def main() -> None:
         system_tps = sum(r["output_tokens"] for r in results) / seconds
         for i, result in enumerate(results, start=1):
             rows.append({
-                "run": run, "model": model, "model_file": Path(props["model_path"]).name, "build": props["build_info"],
-                "ctx_per_slot": props["default_generation_settings"]["n_ctx"], "slots": props["total_slots"],
+                "run": run, "model": model, "model_file": info["model_file"], "build": info["build"],
+                "ctx_per_slot": info["ctx_per_slot"], "slots": info["slots"],
                 "gpu_layers": GPU_LAYERS, "prefix_cache": "off", "callers": callers, "request": i, **result,
                 "system_tokens_per_s": round(system_tps, 1),
             })
@@ -76,7 +100,8 @@ def main() -> None:
                  statistics.mean(r["tokens_per_s"] for r in results), p("itl_ms"), p("ttft_ms"), p("latency_ms"))
 
     RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"concurrency-{model}-{run}.csv"
+    prefix = "vllm-" if args.engine == "vllm" else ""  # kept apart from the llama.cpp results
+    out = RESULTS / f"{prefix}concurrency-{model}-{run}.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0])
         writer.writeheader()

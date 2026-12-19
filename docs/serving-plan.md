@@ -18,9 +18,10 @@ Scope: 3 experiments plus cost, 1 model (Qwen2.5-3B-Instruct), llama.cpp on Wind
 - [x] Cost: $ per 1M tokens vs OpenAI (`benchmarks/cost.py`)
 - [x] Charts and result tables from the CSVs (`benchmarks/charts.py`)
 - [x] README: architecture diagram, results, why each result happened, cost comparison, next steps
+- [x] Optional extra: vLLM in WSL2 as a comparison row (`--engine vllm`)
 - [ ] 1-minute screen video of the agent running on the laptop
 
 For every result, write one line explaining why it happened.
 
 ## Dropped (list as "next steps" in the README)
-Speculative decoding, multiple models, vLLM comparison (optional extra: vLLM in WSL2, half a day).
+Speculative decoding, multiple models.
