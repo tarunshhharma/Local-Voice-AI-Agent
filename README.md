@@ -11,7 +11,7 @@ I replaced the OpenAI model behind my [EMI reminder voice agent](docs/voice-agen
 | Is it cheaper than an API? | **About 5x cheaper if busy 8 hours a day**, but more expensive at 1 hour a day |
 | Is the model good enough? | **Not yet.** It scores 12/20, while OpenAI scores 19/20 with the same prompt. Hindi is the weak spot |
 
-**Setup:** RTX 4050 Laptop (6 GB), Windows 11, llama.cpp `llama-server` build b13435 (CUDA 12.4), Qwen2.5-3B-Instruct GGUF, 4,096 tokens of context per caller, every layer on the GPU.
+**Setup:** RTX 4050 Laptop (6 GB), Windows 11, llama.cpp `llama-server` build b13435 (CUDA 12.4), Qwen2.5-3B-Instruct GGUF, 4,096 tokens of context per caller, every layer on the GPU. The vLLM comparison uses vLLM 0.35.0 in WSL2 with the AWQ 4-bit model.
 
 ## Architecture
 
@@ -146,7 +146,7 @@ After that, all four scripted calls with cooperative borrowers completed, in Hin
 
 ## Limitations
 
-- **Local accuracy is 60%.** Six of the 20 cases fail on every quantization, five of them in Hindi. In one, a borrower who lost their job was recorded by Q4 as having already paid.
+- **Local accuracy is 60%.** Six of the 20 cases fail on every quantization, five of them in Hindi. Q4 also recorded a borrower who had lost their job as having already paid.
 - **20 cases is a small test.** It shows no visible gap between Q4 and Q8, not that they are equal.
 - **Known bug:** "कल" can mean yesterday or tomorrow, and the date reader always picks tomorrow.
 - P99 comes from 60 to 90 requests per setting, so treat it as a rough guide.
@@ -178,7 +178,7 @@ python -m app.chat 42 --any-time
 # Reproduce the results
 python -m benchmarks.bench_quant --baseline-mib 790   # your VRAM use before starting the server
 python -m benchmarks.accuracy
-python -m benchmarks.accuracy --openai short          # or full; needs your real OpenAI key, costs under 1 cent
+python -m benchmarks.accuracy --openai short          # or full; first set $env:OPENAI_API_KEY to your real key (under 1 cent)
 python -m benchmarks.bench_prefix_cache
 python -m benchmarks.bench_concurrency                # for 8 callers, start the server with $env:SLOTS = 8
 python -m benchmarks.bench_concurrency --engine vllm  # needs the vLLM server below
@@ -187,9 +187,9 @@ python -m benchmarks.charts
 pytest
 ```
 
-### Optional: vLLM in WSL2
+### Start the vLLM server (WSL2)
 
-Needs about 12 GB of disk. Run this as root in an Ubuntu 24.04 WSL2 distro:
+This reproduces Experiment 4. It needs about 12 GB of disk. Run this as root in an Ubuntu 24.04 WSL2 distro:
 
 ```bash
 apt install python3-venv python3-dev gcc
