@@ -199,10 +199,3 @@ python3 -m venv /opt/vllm
 ```
 
 Stop `llama-server` first, because both don't fit in 6 GB. Then run `.\scripts\serve-vllm.bat` from Windows and wait for "Application startup complete".
-
-## Next steps
-
-- Measure prefix caching with several callers at once.
-- Try a larger model and see how much of the gap to OpenAI it closes, mainly for Hindi.
-- Speculative decoding.
-- Run the 20 accuracy cases on vLLM's AWQ model.
