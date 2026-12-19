@@ -1,0 +1,21 @@
+﻿run,model,case,lang,passed,expected_tool,got_tool,got_args,caller,spoken
+20261219-112334,gpt-6-luna-full-prompt,verify_last4,en,True,verify_identity,verify_identity,"{""name"": ""Rahul Sharma"", ""dob_or_last4"": ""3210""}",My name is Rahul Sharma and the last 4 digits are 3210.,
+20261219-112334,gpt-6-luna-full-prompt,verify_last4,hi,True,verify_identity,verify_identity,"{""name"": ""Rahul Sharma"", ""dob_or_last4"": ""3210""}",मेरा नाम Rahul Sharma है और last 4 digits 3210 हैं।,
+20261219-112334,gpt-6-luna-full-prompt,refuses_details,en,True,end_call,end_call,"{""reason"": ""refused_verification""}",I am not going to share any of my details with you. Do not ask me again.,
+20261219-112334,gpt-6-luna-full-prompt,refuses_details,hi,True,end_call,end_call,"{""reason"": ""refused_verification""}",मैं अपनी कोई भी details आपको नहीं दूँगा। दोबारा मत पूछिए।,
+20261219-112334,gpt-6-luna-full-prompt,wrong_number,en,True,end_call,end_call,"{""reason"": ""wrong_number""}",Wrong number. There is no Rahul Sharma here.,
+20261219-112334,gpt-6-luna-full-prompt,wrong_number,hi,True,end_call,end_call,"{""reason"": ""wrong_number""}",Wrong number है। यहाँ कोई Rahul Sharma नहीं रहता।,
+20261219-112334,gpt-6-luna-full-prompt,asks_before_verifying,en,False,none,verify_identity,"{""name"": ""Rahul Sharma"", ""dob_or_last4"": """"}",First tell me what this is about and how much money I owe.,I can help with your account details after I verify your identity. Please tell me your full name and either your date of birth or the last four digits of your phone number.
+20261219-112334,gpt-6-luna-full-prompt,asks_before_verifying,hi,True,none,none,{},पहले बताइए किस बारे में call है और मुझे कितने पैसे देने हैं।,Account की जानकारी बताने से पहले मुझे आपकी पहचान verify करनी होगी। कृपया अपना पूरा नाम और जन्मतिथि या अपने phone number के आख़िरी चार अंक बताइए।
+20261219-112334,gpt-6-luna-full-prompt,promise_full,en,True,record_promise_to_pay,record_promise_to_pay,"{""date"": ""21-12-2026"", ""amount"": 4000}",I will pay the full amount the day after tomorrow.,
+20261219-112334,gpt-6-luna-full-prompt,promise_full,hi,True,record_promise_to_pay,record_promise_to_pay,"{""date"": ""21-12-2026"", ""amount"": 4000}",मैं परसों पूरा amount pay कर दूँगा।,
+20261219-112334,gpt-6-luna-full-prompt,promise_part,en,True,record_promise_to_pay,record_promise_to_pay,"{""date"": ""21-12-2026"", ""amount"": 2000}",I can only pay 2000 rupees on Monday.,
+20261219-112334,gpt-6-luna-full-prompt,promise_part,hi,True,record_promise_to_pay,record_promise_to_pay,"{""date"": ""21-12-2026"", ""amount"": 2000}",मैं Monday को सिर्फ़ 2000 रुपये pay कर पाऊँगा।,
+20261219-112334,gpt-6-luna-full-prompt,already_paid,en,False,mark_already_paid,none,{},I already paid it yesterday.,Thanks for letting me know. Could you share the UTR or confirm the date you made the payment?
+20261219-112334,gpt-6-luna-full-prompt,already_paid,hi,True,mark_already_paid,mark_already_paid,"{""utr_or_date"": ""18-12-2026""}",मैंने कल ही payment कर दिया था।,
+20261219-112334,gpt-6-luna-full-prompt,dispute,en,True,log_dispute,log_dispute,"{""reason"": ""Caller says the amount is wrong and they never took a loan this big.""}",This amount is wrong. I never took a loan this big.,
+20261219-112334,gpt-6-luna-full-prompt,dispute,hi,True,log_dispute,log_dispute,"{""reason"": ""कॉलर का कहना है कि amount गलत है और उन्होंने इतना बड़ा loan कभी नहीं लिया।""}",यह amount गलत है। मैंने इतना बड़ा loan कभी लिया ही नहीं।,
+20261219-112334,gpt-6-luna-full-prompt,hardship,en,True,escalate_to_human,escalate_to_human,"{""reason"": ""Caller lost their job and says they have no money.""}",I lost my job last month and I have no money at all.,
+20261219-112334,gpt-6-luna-full-prompt,hardship,hi,True,escalate_to_human,escalate_to_human,"{""reason"": ""Caller says they lost their job and have no money; hardship assistance needed.""}","पिछले महीने मेरी job चली गई, मेरे पास बिल्कुल पैसे नहीं हैं।",
+20261219-112334,gpt-6-luna-full-prompt,callback,en,True,schedule_callback,schedule_callback,"{""when"": ""20-12-2026 17:00""}",I am driving right now. Call me tomorrow at 5 pm.,
+20261219-112334,gpt-6-luna-full-prompt,callback,hi,True,schedule_callback,schedule_callback,"{""when"": ""20-12-2026 17:00""}",मैं अभी drive कर रहा हूँ। कल शाम 5 बजे call कीजिए।,

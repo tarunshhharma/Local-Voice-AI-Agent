@@ -9,7 +9,7 @@ I replaced the OpenAI model behind my [EMI reminder voice agent](docs/voice-agen
 | How far does batching go? | 4 callers: **2.5x** total throughput. 8 callers: 3.3x, at half the speed each |
 | Is vLLM faster on this GPU? | **Slightly, with several callers**: 6% more throughput at 4, 9% at 8, but a slower first token |
 | Is it cheaper than an API? | **About 5x cheaper if busy 8 hours a day**, but more expensive at 1 hour a day |
-| Is the model good enough? | **Not yet.** 12/20 is too low for real borrowers, and Hindi is the weak spot |
+| Is the model good enough? | **Not yet.** It scores 12/20, while OpenAI scores 19/20 with the same prompt. Hindi is the weak spot |
 
 **Setup:** RTX 4050 Laptop (6 GB), Windows 11, llama.cpp `llama-server` build b13435 (CUDA 12.4), Qwen2.5-3B-Instruct GGUF, 4,096 tokens of context per caller, every layer on the GPU.
 
@@ -116,7 +116,23 @@ The unit is 1M output tokens plus the 8.6M prompt tokens that go with them, comp
 - **Break-even is about 1.5 busy hours a day** against OpenAI's cached price. An API costs nothing when idle; a laptop does not.
 - Electricity alone is only $0.013. The hardware dominates the cost.
 - Measured: tokens/s and GPU power. Assumed: 35 W for the rest of the laptop and a 3-year life. Prices used: a ₹55,000 laptop and ₹7.67 per kWh.
-- This compares cost, not quality. I haven't run the OpenAI model on the same 20 cases.
+- This compares cost, not quality. The quality gap is in the next section.
+
+## Accuracy against OpenAI
+
+The same 20 cases, one run per row:
+
+| Model | Prompt | Passed | English | Hindi |
+|---|---|---|---|---|
+| Qwen2.5-3B Q4_K_M (local) | short | 12/20 | 7/10 | 5/10 |
+| OpenAI `gpt-6-luna` | short | **19/20** | 10/10 | 9/10 |
+| OpenAI `gpt-6-luna` | full | 18/20 | 8/10 | 10/10 |
+
+**Most of the gap comes from the model, not the prompt or the test.** With the same short prompt, OpenAI passes 19 cases. It also passes all six cases that fail on every local quantization (five of the six with the full prompt).
+
+**The two prompts are too close to rank:** one case apart, from one run each. The short prompt used 14,358 input tokens for the 20 cases and the full one 26,108.
+
+**OpenAI's three failures:** it asked for a payment date the caller had just given, tried to verify a caller who had given no details, and had one sentence replaced by the output filter, which flagged it as a loan detail before verification.
 
 ## Making a 3B model work in the agent
 
@@ -130,7 +146,7 @@ After that, all four scripted calls with cooperative borrowers completed, in Hin
 
 ## Limitations
 
-- **Accuracy is 60%.** Six of the 20 cases fail on every quantization, five of them in Hindi. In one, a borrower who lost their job was recorded by Q4 as having already paid.
+- **Local accuracy is 60%.** Six of the 20 cases fail on every quantization, five of them in Hindi. In one, a borrower who lost their job was recorded by Q4 as having already paid.
 - **20 cases is a small test.** It shows no visible gap between Q4 and Q8, not that they are equal.
 - **Known bug:** "कल" can mean yesterday or tomorrow, and the date reader always picks tomorrow.
 - P99 comes from 60 to 90 requests per setting, so treat it as a rough guide.
@@ -162,6 +178,7 @@ python -m app.chat 42 --any-time
 # Reproduce the results
 python -m benchmarks.bench_quant --baseline-mib 790   # your VRAM use before starting the server
 python -m benchmarks.accuracy
+python -m benchmarks.accuracy --openai short          # or full; needs your real OpenAI key, costs under 1 cent
 python -m benchmarks.bench_prefix_cache
 python -m benchmarks.bench_concurrency                # for 8 callers, start the server with $env:SLOTS = 8
 python -m benchmarks.bench_concurrency --engine vllm  # needs the vLLM server below
@@ -186,6 +203,6 @@ Stop `llama-server` first, because both don't fit in 6 GB. Then run `.\scripts\s
 ## Next steps
 
 - Measure prefix caching with several callers at once.
-- Try a larger model to separate the model's limits from the prompt's, mainly for Hindi.
+- Try a larger model and see how much of the gap to OpenAI it closes, mainly for Hindi.
 - Speculative decoding.
 - Run the 20 accuracy cases on vLLM's AWQ model.

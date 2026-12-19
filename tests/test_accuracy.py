@@ -46,3 +46,17 @@ def test_run_case_uses_the_models_first_tool_call(monkeypatch):
     row = run_case(client, _case("asks_before_verifying"), TODAY)
     assert not row["passed"]
     assert "3500" not in row["spoken"]
+
+
+def test_count_tokens_adds_up_usage():
+    from types import SimpleNamespace as Obj
+
+    from benchmarks.accuracy import count_tokens
+
+    done = Obj(type="response.completed", response=Obj(usage=Obj(input_tokens=100, output_tokens=7)))
+    client = Obj(responses=Obj(create=lambda **request: iter([Obj(type="other"), done])))
+    used = {"input": 0, "output": 0}
+    count_tokens(client, used)
+    assert len(list(client.responses.create())) == 2  # events still reach the agent
+    list(client.responses.create())
+    assert used == {"input": 200, "output": 14}
